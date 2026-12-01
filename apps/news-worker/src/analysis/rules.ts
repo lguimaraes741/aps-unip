@@ -48,6 +48,20 @@ const FLOOD_TERMS = re(
 /** Impacto típico de enchente, mas que só conta COM contexto de chuva ("ilhados" também ocorre em bloqueios de rodovia). */
 const IMPACT_TERMS = re('ilhad[oa]s?|desabrigad[oa]s?|desalojad[oa]s?|resgat\\w+');
 const RAIN_TERMS = re('chuvas?|temporal|temporais|tempestades?|aguaceiro');
+/**
+ * Alagamento descrito sem a palavra "alagamento" — só conta COM contexto de chuva e SEM assunto de
+ * abastecimento (a "água que sobe" na represa não é enchente). Caso real (Folha, 25/11/2026):
+ * "'A água não parava de subir', diz secretária de cidade afetada por chuvas" era descartada na coleta.
+ */
+const RAIN_FLOOD_SIGNS = re(
+  "agua (?:\\w+ ){0,3}?(?:subir|subiu|subiram|subia|subindo|sobe|sobem)" +
+    '|submers[oa]s?' +
+    '|vir(?:a|am|ou|aram|ar|arem|ando) (?:um |uns |verdadeiros? )?rios?' +
+    '|agua (?:na altura|ate|pela|batendo n)[ao]? ?(?:d[aeo]s? )?(?:cintura|joelhos?|pneus?|portas?|peito|canela)' +
+    '|agua (?:\\w+ ){0,2}?entr(?:ou|aram|a|am|ando) (?:\\w+ ){0,2}?(?:casas|imoveis|residencias|moradias|comercios|lojas|escolas)',
+);
+/** Assunto de abastecimento/tarifa: desliga os sinais acima (não os termos explícitos de alagamento). */
+const WATER_SUPPLY = re('contas? de agua|tarifas?|reajuste|abastecimento|reservatorios?|represas?|cantareira|mananciais?|sabesp|racionamento|crise hidrica|estiagem|seca');
 /** Usos figurados que não são alagamento ("enxurrada de críticas"). */
 const METAPHORS = re(
   '(?:enxurradas?|inundad[oa]s?|inund(?:a|am|ou|aram)) de (?:criticas|mensagens|pedidos|reclamacoes|processos|ligacoes|fake news|informacoes|candidatos|turistas|propostas|ofertas|emails|comentarios|memes)',
@@ -66,6 +80,8 @@ const OCCURRENCE = [
   // Alagamento/chuva como SUJEITO: "Alagamento deixa trânsito lento", "Temporal atinge bairros".
   re('(?:alagamentos?|enchentes?|inundac(?:ao|oes)|chuvas?|temporal|temporais|tempestades?|aguas?|enxurradas?) (?:\\w+ ){0,3}?(?:deixa|deixou|deixam|deixaram|provoca|provocou|causa|causou|atinge|atingiu|atingem|atingiram|complica|complicou|afeta|afetou|fecha|fechou|arrasta|arrastou)'),
   re('(?:familias|pessoas|moradores|criancas|idosos) (?:\\w+ ){0,2}?(?:desalojad[oa]s|desabrigad[oa]s|ilhad[oa]s)'),
+  // Relato sem a palavra "alagamento" (só chega aqui com contexto de chuva: ver RAIN_FLOOD_SIGNS).
+  re('agua (?:\\w+ ){0,3}?(?:subiu|subiram|subia|subindo|parava de subir)|(?:vira|viram|virou|viraram) (?:um |verdadeiros? )?rios?'),
 ];
 
 const PREVENTION = re(
@@ -150,7 +166,14 @@ export function mentionsFlood(foldedClause: string): boolean {
 export function isFloodCandidate(title: string, summary: string | null): boolean {
   const text = new FoldedText([title, summary ?? ''].filter(Boolean).join('. '));
   for (const m of text.folded.matchAll(METAPHORS)) text.mask(m.index!, m.index! + m[0].length);
-  return has(FLOOD_TERMS, text.current) || (has(IMPACT_TERMS, text.current) && has(RAIN_TERMS, text.current));
+  return talksAboutFlood(text.current);
+}
+
+/** Camada 1 (coleta) e porta de relevância da camada 2 usam o MESMO critério. */
+function talksAboutFlood(f: string): boolean {
+  if (has(FLOOD_TERMS, f)) return true;
+  if (!has(RAIN_TERMS, f)) return false;
+  return has(IMPACT_TERMS, f) || (has(RAIN_FLOOD_SIGNS, f) && !has(WATER_SUPPLY, f));
 }
 
 export function analyzeByRules(article: ArticleText, now: Date = new Date()): RuleAnalysis {
@@ -174,8 +197,8 @@ export function analyzeByRules(article: ArticleText, now: Date = new Date()): Ru
   };
 
   for (const m of text.folded.matchAll(METAPHORS)) text.mask(m.index!, m.index! + m[0].length);
-  if (!has(FLOOD_TERMS, text.current) && !(has(IMPACT_TERMS, text.current) && has(RAIN_TERMS, text.current))) {
-    result.irrelevantReason = 'Não menciona alagamento, enchente, inundação ou transbordamento (nem impacto com chuva)';
+  if (!talksAboutFlood(text.current)) {
+    result.irrelevantReason = 'Não menciona alagamento, enchente, inundação ou transbordamento (nem impacto ou água subindo com chuva)';
     return result;
   }
   result.isRelevant = true;

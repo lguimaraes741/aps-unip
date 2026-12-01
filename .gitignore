@@ -35,3 +35,6 @@ firebase-sa.json
 # O uso de IA está declarado em docs/academic/uso-de-ia.md.
 CLAUDE.md
 .claude/
+
+# Trabalho acadêmico em rascunho (nomes/RAs; enviar só a versão final, se o grupo quiser)
+docs/academic/trabalho-aps.docx

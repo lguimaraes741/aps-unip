@@ -71,7 +71,7 @@ erDiagram
     uuid user_id PK
     bool push_enabled
     int radius_meters
-    severity min_severity
+    severity_array severities
     geography location
   }
   notifications {
@@ -116,7 +116,7 @@ erDiagram
 | `occurrence_status_history` | Linha do tempo / moderação | — |
 | `saved_occurrences` | Ocorrências salvas | PK composta |
 | `content_reports` | Denúncias | uma por usuário por ocorrência |
-| `notification_preferences` | Raio, gravidade mínima, área de interesse | raio 100 m–50 km; lat/lng ambos ou nenhum |
+| `notification_preferences` | Raio, gravidades escolhidas (seleção múltipla, desde 26/11/2026), área de interesse | raio 100 m–50 km; lat/lng ambos ou nenhum; ao menos uma gravidade |
 | `device_tokens` | Tokens FCM | token único |
 | `notifications` | Caixa de alertas | `UNIQUE(user_id, source_event_id)` |
 | `domain_events` | Outbox + cursor de sincronização | `sequence` monotônico |

@@ -133,6 +133,24 @@ const OTHER_SP_CITIES = (data.brazilMunicipalities as Array<[string, string]>)
   .filter(([n, uf]) => uf === 'SP' && !MONITORED.some((c) => c.name === n) && !DISTRICT_KEYS.has(fold(n)))
   .map(([n]) => n)
   .sort((a, b) => b.length - a.length);
+/**
+ * Os 39 municípios da Região Metropolitana de São Paulo (Lei Complementar estadual 1.139/2011) —
+ * desde 26/11/2026 são exatamente as cidades monitoradas (`data.monitoredCities`; um teste confere).
+ * Caso real (G1, 25/11/2026): "chuvas que atingiram São Paulo […] em Cajamar […] em Franco da Rocha"
+ * ia para moderação porque Cajamar e Franco da Rocha ainda não eram monitoradas.
+ */
+export const RMSP_MUNICIPALITIES = [
+  'Arujá', 'Barueri', 'Biritiba Mirim', 'Caieiras', 'Cajamar', 'Carapicuíba', 'Cotia', 'Diadema', 'Embu das Artes',
+  'Embu-Guaçu', 'Ferraz de Vasconcelos', 'Francisco Morato', 'Franco da Rocha', 'Guararema', 'Guarulhos',
+  'Itapecerica da Serra', 'Itapevi', 'Itaquaquecetuba', 'Jandira', 'Juquitiba', 'Mairiporã', 'Mauá', 'Mogi das Cruzes',
+  'Osasco', 'Pirapora do Bom Jesus', 'Poá', 'Ribeirão Pires', 'Rio Grande da Serra', 'Salesópolis', 'Santa Isabel',
+  'Santana de Parnaíba', 'Santo André', 'São Bernardo do Campo', 'São Caetano do Sul', 'São Lourenço da Serra',
+  'São Paulo', 'Suzano', 'Taboão da Serra', 'Vargem Grande Paulista',
+];
+/** Existe município paulista com este nome na lista do IBGE? (confere a grafia de listas fixas) */
+export function isSpMunicipality(name: string): boolean {
+  return MUNICIPALITY_UFS.get(fold(name))?.includes('SP') ?? false;
+}
 const OTHER_SP_ALT = OTHER_SP_CITIES.map(escape).join('|');
 const OTHER_SP_CITY_MENTION = new RegExp(`${L}(?:em|de|do|da|no|na|para|município de|cidade de)\\s+(${OTHER_SP_ALT})${R}|^(${OTHER_SP_ALT})${R}`, 'gu');
 /** "Aparecida, em São Paulo" / "Ubatuba, no estado de São Paulo": aqui "São Paulo" é o estado. */
@@ -249,7 +267,8 @@ export function extractLocation(title: string, summary: string | null, ctx: Loca
     pushCity(out, positions, MONITORED.find((c) => c.ibge === SAO_PAULO_IBGE)!, spCityEvidence, Number.MAX_SAFE_INTEGER);
   }
   // "São Paulo" solto + outra cidade paulista citada: pode ser o estado. Distritos ou "zona sul"
-  // resolvem a dúvida; sem eles, vai para moderação.
+  // resolvem a dúvida; sem eles, vai para moderação. Como toda a RMSP é monitorada, só cidades de
+  // fora dela (Campinas, Santos…) entram em `otherSpCities`.
   if (otherSpCities.length > 0 && out.districts.length === 0 && !SP_CITY_CONTEXT.test(text.folded) && out.cities.some((c) => c.ibge === SAO_PAULO_IBGE)) {
     out.ambiguities.push(`"São Paulo" pode ser o estado: o texto também cita ${otherSpCities.join(', ')}`);
   }

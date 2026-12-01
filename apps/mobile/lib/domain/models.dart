@@ -332,23 +332,42 @@ class NotificationPreferences {
   const NotificationPreferences({
     required this.pushEnabled,
     required this.radiusMeters,
-    required this.minSeverity,
+    required this.severities,
     this.latitude,
     this.longitude,
   });
 
   final bool pushEnabled;
   final int radiusMeters;
-  final Severity minSeverity;
+
+  /// Gravidades que geram alerta (seleção múltipla; a API exige ao menos uma).
+  final Set<Severity> severities;
   final double? latitude;
   final double? longitude;
 
   bool get hasArea => latitude != null && longitude != null;
 
+  /// Em ordem de gravidade (baixa → crítica), para exibir e enviar.
+  List<Severity> get orderedSeverities => Severity.values.where(severities.contains).toList();
+
+  /// "todas as gravidades", "a partir de moderada" (faixa até crítica) ou a lista ("baixa e crítica").
+  String get severitiesSummary {
+    final list = orderedSeverities;
+    if (list.length == Severity.values.length) return 'todas as gravidades';
+    final first = list.first.index;
+    final contiguousToTop = list.length == Severity.values.length - first;
+    if (contiguousToTop && list.length > 1) return 'a partir de ${list.first.label.toLowerCase()}';
+    final names = [for (final s in list) s.label.toLowerCase()];
+    return names.length == 1 ? 'só ${names.single}' : '${names.sublist(0, names.length - 1).join(', ')} e ${names.last}';
+  }
+
   factory NotificationPreferences.fromJson(Map<String, dynamic> json) => NotificationPreferences(
         pushEnabled: json['pushEnabled'] as bool,
         radiusMeters: json['radiusMeters'] as int,
-        minSeverity: Severity.fromApi(json['minSeverity'] as String),
+        severities: json['severities'] is List
+            ? {for (final s in json['severities'] as List) Severity.fromApi(s as String)}
+            // Servidor anterior: só "gravidade mínima" → dela para cima.
+            : Severity.values.skip(Severity.fromApi(json['minSeverity'] as String).index).toSet(),
         latitude: (json['latitude'] as num?)?.toDouble(),
         longitude: (json['longitude'] as num?)?.toDouble(),
       );
@@ -356,16 +375,16 @@ class NotificationPreferences {
   Map<String, dynamic> toJson() => {
         'pushEnabled': pushEnabled,
         'radiusMeters': radiusMeters,
-        'minSeverity': minSeverity.api,
+        'severities': [for (final s in orderedSeverities) s.api],
         'latitude': latitude,
         'longitude': longitude,
       };
 
-  NotificationPreferences copyWith({bool? pushEnabled, int? radiusMeters, Severity? minSeverity, double? latitude, double? longitude, bool clearArea = false}) =>
+  NotificationPreferences copyWith({bool? pushEnabled, int? radiusMeters, Set<Severity>? severities, double? latitude, double? longitude, bool clearArea = false}) =>
       NotificationPreferences(
         pushEnabled: pushEnabled ?? this.pushEnabled,
         radiusMeters: radiusMeters ?? this.radiusMeters,
-        minSeverity: minSeverity ?? this.minSeverity,
+        severities: severities ?? this.severities,
         latitude: clearArea ? null : latitude ?? this.latitude,
         longitude: clearArea ? null : longitude ?? this.longitude,
       );

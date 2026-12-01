@@ -536,3 +536,67 @@ integração **62/62**; worker de notificações unitários **20/20**.
   (objetivo, introdução, fundamentos, plano, projeto, trechos de código, resultados, interdisciplinaridade, bibliografia).
 - Scripts na raiz: `news:snapshot`, `news:eval-real`.
 - Conferência final: API e2e **126/126** (inclui o teste de `GET /news/filters`).
+
+## Execuções — 26/11/2026: diagnóstico do dia de chuva (25/11) e correção da ambiguidade "SP estado × capital"
+
+Relato do usuário: muitos alagamentos em 25/11 e "nenhuma notificação"; API, worker e news-worker ligados até ~22h.
+
+**O que o banco mostra (dev, horário de Brasília):**
+- Coleta normal o dia todo: 260 coletas de 00:00 a 22:09, todas com sucesso nas 5 fontes RSS; GDELT continua com 429.
+- Itens nos feeds: ~11 mil (com repetição); **5 novos passaram no filtro de tema**, 4 relevantes.
+- **1 push enviado** às 07:09 (`NEWS_ALERT`, `SENT`, "Alerta de alagamento — São Paulo", conta `teste@`): evento 21
+  (Folha "Bueiros…" + G1 "Chuva provoca alagamentos… em SP"), preliminar, expirou às 12:39.
+- Eventos 19, 20 e 22 ficaram aguardando moderação (confiança baixa); evento 18 crítico de fonte única sem push (regra).
+- Ocorrência das 19:49 criada pela própria conta de teste (o autor não é notificado).
+- Retrato dos feeds em 26/11: o filtro de tema barrou notícias de chuva sem palavra de alagamento ("Chuva deixa mãe e
+  bebê mortos… árvore cai… interdita 23 de Maio", "'A água não parava de subir'…", alerta do Inmet). Fora do escopo
+  atual (só alagamento) — ampliar é decisão do grupo.
+
+**Falso negativo corrigido:** a notícia do G1 recebia confiança baixa porque citava Cajamar e Franco da Rocha
+(municípios da RMSP fora da lista monitorada) e a regra concluía que "São Paulo pode ser o estado". Agora
+`geo/gazetteer.ts` tem `RMSP_MUNICIPALITIES` (39 municípios, LC estadual 1.139/2011); só cidades paulistas FORA da RMSP
+criam essa ambiguidade. Com a correção, a notícia do G1 sozinha dá confiança média, gravidade alta, atual →
+publicação preliminar com push (conferido com `assessArticle` sobre o texto real, sem gravar no banco).
+
+**Testes:** news-worker unitários **206/206** (+3: grafia dos 39 nomes no IBGE, caso real do G1, Campinas continua
+ambíguo); build ok; avaliação real (`eval-real`, retrato de 24/11) inalterada: precisão 100 %, recall 100 %,
+0 push indevido. Integração do news-worker não rodada nesta mudança.
+
+Sistema religado em 26/11 (API `api:prod`, `worker:dev`, `news:dev`, túnel): health `ok` local e pelo túnel; coleta
+retomada às 08:12.
+
+### Ajuste fino do filtro (26/11): alagamento descrito sem a palavra "alagamento"
+
+Decisão do usuário: manter o escopo (só alagamento), sem incluir temporal/queda de árvore/alerta do Inmet.
+- `analysis/rules.ts`: `RAIN_FLOOD_SIGNS` — "a água subiu/não parava de subir", "ruas viraram rios", "submersos",
+  "água na altura da cintura/joelho", "água entrou em casas/lojas". Só valem **com contexto de chuva** e **sem assunto de
+  abastecimento** (`WATER_SUPPLY`: represa, reservatório, Cantareira, Sabesp, conta/tarifa, estiagem…). Coleta e
+  relevância usam a mesma função (`talksAboutFlood`). "Água subiu" e "viraram rios" também contam como relato de
+  ocorrência (antes ficariam com temporalidade incerta → moderação).
+- `RULES_VERSION` continua `rules-2` (trocar exigiria refazer os eventos do banco).
+- Testes: news-worker unitários **218/218** (+12: 5 positivos, 5 negativos — represa, conta de água, ressaca sem chuva,
+  reservatórios, alerta do Inmet — e 2 de temporalidade). Build ok.
+- Notícias reais, filtro antes × depois (retratos de 24/11 e 26/11, 560 itens): **1 item a mais** — "'A água não parava
+  de subir'…" (Paraná), que segue descartado por estar fora da área. Nenhum falso positivo novo. `eval-real` (24/11)
+  inalterado: precisão 100 %, recall 100 %, 0 push indevido. Integração do news-worker não rodada.
+- O `news:dev` (tsx watch) recarregou sozinho às 08:48 com a regra nova.
+
+### Área ampliada para a Grande SP inteira e raio de até 50 km (26/11)
+
+Decisão do usuário: Grande SP completa + raio de 50 km; interior fica de fora (exigiria fontes regionais, regras novas
+e nova avaliação).
+- `geo/data/ibge-localidades.json` e `malhas-municipios.json`: +23 municípios (todos os 39 da RMSP), códigos e contornos
+  da API do IBGE (Localidades v1 e Malhas v3, qualidade máxima, 4 casas decimais, como os 16 originais). Banco de dev
+  recarregado com `npm run news:build-events` (só gazetteer; nada publicado): 39 cidades com contorno; a região METRO
+  (união) tem **7.947 km²**, igual à área oficial da RMSP.
+- `gazetteer.ts`: `RMSP_MUNICIPALITIES` agora é a lista da área monitorada (teste confere que é igual a
+  `MONITORED_CITIES`); o filtro especial da ambiguidade ficou redundante e saiu. Caso real do G1 (25/11) passa a
+  localizar São Paulo + Cajamar + Franco da Rocha (precisão REGION).
+- App: raio do Perfil de 0,5–20 km para **0,5–50 km** (limite que a API e o CHECK do banco já tinham); filtro de
+  distância do mapa ganhou a opção 50 km. Precisa de APK novo.
+- Avaliação real (24/11) com a área nova: rótulo da notícia de Mogi das Cruzes passou a `alert: true` (antes fora da
+  área). Resultado: precisão **100 %**, recall **88,9 % (8/9)**, 0 push indevido. O alerta perdido é esse caso: "salva
+  motorista" não é reconhecido como relato de ocorrência → temporalidade incerta → vai para moderação (não descarta).
+  Não ajustado para não viciar a medida neste mesmo retrato.
+- Testes: news-worker unitários **219/219**, integração **62/62** (contagem 16 → 39); `flutter analyze` + `flutter
+  test` **95 ok** (3 ao vivo pulados).

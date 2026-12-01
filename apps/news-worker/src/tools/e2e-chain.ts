@@ -64,8 +64,8 @@ async function main(): Promise<void> {
     const citizen = await reg('cidada');
     await prisma.notificationPreference.upsert({
       where: { userId: citizen.user.id },
-      create: { userId: citizen.user.id, latitude: -23.5329, longitude: -46.7917, radiusMeters: 2000, minSeverity: 'MODERATE' },
-      update: { latitude: -23.5329, longitude: -46.7917, radiusMeters: 2000, minSeverity: 'MODERATE', pushEnabled: true },
+      create: { userId: citizen.user.id, latitude: -23.5329, longitude: -46.7917, radiusMeters: 2000, severities: ['MODERATE', 'HIGH', 'CRITICAL'] },
+      update: { latitude: -23.5329, longitude: -46.7917, radiusMeters: 2000, severities: ['MODERATE', 'HIGH', 'CRITICAL'], pushEnabled: true },
     });
     const mod = await reg('moderador');
     await prisma.user.update({ where: { id: mod.user.id }, data: { role: 'MODERATOR' } });

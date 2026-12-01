@@ -97,7 +97,7 @@ Ferramentas principais:
    - **É agora?** Previsão ("pode chover"), obra de prevenção e notícia antiga não contam.
    - **Qual a gravidade?** "Pessoas ilhadas" é crítica; "via interditada" é alta. Adjetivos como "caos" **não** contam —
      só fatos. Sem fato relatado, a gravidade fica "não informada" (nunca "baixa").
-   - **Onde?** Identifica a cidade e o bairro pelos nomes do IBGE, só nas 16 cidades monitoradas da Grande São Paulo.
+   - **Onde?** Identifica a cidade e o bairro pelos nomes do IBGE, só nos 39 municípios da Grande São Paulo.
 4. **Junta notícias do mesmo episódio:** se o g1 e a Folha falam do mesmo alagamento em Osasco na mesma tarde, vira
    **um alerta só**, com as duas fontes.
 5. **Decide com cautela:**

@@ -136,3 +136,41 @@ O que ainda NÃO foi verificado: a notificação aparecendo num aparelho real e 
 - ~~Recebimento num aparelho real~~ — **feito em 24/11** (celular via USB; faltava a `meta-data` `firebase_messaging_installation_id_enabled`; ver `fase-7.md`). Push de **ocorrência** com o app **fechado** conferido em 24/11 (banco de testes): ocorrência crítica #473 na Sé registrada por outra conta → `OCCURRENCE_NEARBY` "Alagamento de gravidade crítica a 65 m (Sé)" `SENT` ~2,5 s depois → recebido no celular e o toque abriu a ocorrência (confirmado pelo usuário).
 - Cenário com **2 aparelhos/emuladores** (A registra → B vê sem atualizar; push recebido). Atenção ao consumo de memória do emulador nesta máquina.
 - Desempenho: a latência de ~0,5 s vem do ciclo do publicador; pode cair com `LISTEN/NOTIFY` do PostgreSQL se necessário.
+
+## Execuções — 26/11/2026: gravidades por seleção múltipla nas preferências de alerta
+
+Pedido do usuário: escolher mais de uma gravidade (antes era uma "gravidade mínima").
+- Migration `20261126120000_notification_severities`: coluna `severities severity[]` (padrão Moderada/Alta/Crítica,
+  CHECK de ao menos uma); conversão sem perda (mínima X → X e acima) e remoção de `min_severity`. Aplicada em dev e
+  teste com `migrate deploy`; `db:check-drift` sem diferenças. Conferido no dev: as 5 contas ficaram
+  `{MODERATE,HIGH,CRITICAL}` (todas tinham mínima Moderada).
+- API (`PUT/GET /users/me/notification-preferences`): aceita `severities` (lista, sem repetição, ao menos uma) e, para o
+  APK anterior, `minSeverity` ("a partir de"). A resposta traz `severities` e também `minSeverity` (a menor escolhida),
+  que o APK anterior exige. Conferido com a API real: o GET da conta de teste devolve os dois campos.
+- Worker de notificações: ocorrência e alerta de notícia usam `severity = ANY(severities)` em vez de `>= min_severity`.
+- App: "Gravidades que geram alerta" com chips de seleção múltipla; não deixa desmarcar a última (aviso); resumo na
+  central de Alertas ("todas as gravidades", "a partir de moderada", "baixa e crítica"…).
+- Para aplicar a migration foi preciso parar API e workers (o Windows trava o motor do Prisma e a coluna antiga deixou de
+  existir); religados em seguida, health `ok` local e pelo túnel.
+- Testes: API unitários 43/43 e e2e **126/126** (casos novos: lista com lacuna, lista vazia/repetida/inválida → 400,
+  formato antigo convertido); worker unitários 20/20 e integração **18/18** (+1: quem marcou só Baixa e Crítica não
+  recebe Alta, recebe Crítica e Baixa); app `flutter analyze` sem avisos e `flutter test` **100 ok** (3 ao vivo
+  pulados; +5 em `notification_preferences_test.dart`).
+- Limite conhecido: quem salvar pelo APK anterior sobrescreve a seleção com "a partir de X" (o app antigo não sabe
+  representar lacunas).
+
+## Execuções — 29/11/2026: corrida entre o job de push e o commit da notificação (corrigida)
+
+Encontrado ao gerar o push para a captura do trabalho (celular real, API `api:prod` + `worker:dev` + túnel).
+- Sintoma: a 1ª e a 2ª ocorrências de teste geraram push (`SENT`), a 3ª e a 4ª ficaram `PENDING` para sempre e o
+  aparelho não recebeu nada. O job da fila `push-deliveries` terminou com `returnvalue "MISSING"`.
+- Causa: o push é enfileirado DENTRO da transação que cria a notificação (para não perder o job se o Redis falhar). Com
+  o worker "aquecido", o job é consumido antes do commit, `findUnique` não acha a notificação e o job termina sem
+  erro → nunca é repetido. Os primeiros envios só passavam porque a 1ª chamada ao FCM é lenta. Vale também para o push
+  de notícia (mesma função `processPushDelivery`).
+- Correção (`apps/notification-worker/src/notification-worker.ts`): notificação ainda não visível → lança erro e o
+  BullMQ repete com backoff; só na última tentativa conclui `MISSING` (transação desfeita / conta excluída).
+- Testes: worker unitários 20/20; integração **19/19** (+1: job antes do commit repete e entrega; nunca confirmada →
+  `MISSING` na última tentativa); `tsc --noEmit` sem erros. Com processos reais: ocorrência de teste criada depois da
+  correção → `SENT` e notificação recebida no celular (Redmi, app em segundo plano). As ocorrências de teste foram
+  removidas; as 2 notificações que ficaram `PENDING` antes da correção continuam assim no banco de dev (histórico).

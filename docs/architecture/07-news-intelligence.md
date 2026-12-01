@@ -11,7 +11,7 @@
 |---|---|
 | **Outbox transacional** (`domain_events` + `OutboxPublisherService`, cursor `published_sequence`) | A decisão de publicar um alerta de notícia grava o evento `news.alert.*` **na mesma transação**. Nenhuma notificação sai antes de a decisão estar persistida (requisito 12). Tempo real e `/sync` passam a cobrir notícias sem código novo de entrega. |
 | **Worker de notificações** (BullMQ, `processed_messages`, `UNIQUE(user_id, source_event_id)`, FCM, provedor de log) | Ganha um tratador para `news.alert.*`. A idempotência e o registro de tentativas (`push_status`, `push_attempts`) valem igualmente. |
-| **Preferências por raio e gravidade mínima** (`notification_preferences`, PostGIS) | Destinatários de alerta de notícia = mesma área de interesse; para alertas regionais usa-se interseção área×área (`ST_DWithin` com o polígono da cidade). |
+| **Preferências por raio e gravidades escolhidas** (`notification_preferences`, PostGIS) | Destinatários de alerta de notícia = mesma área de interesse; para alertas regionais usa-se interseção área×área (`ST_DWithin` com o polígono da cidade). |
 | **Moderação + auditoria** (`ModerationService`, `AuditService` na transação, controle otimista `version`) | Mesmo padrão para eventos de notícia: toda ação do moderador grava `audit_logs` na transação. |
 | **Painel React** (`apps/admin`, perfis MODERATOR/ADMIN) | Nova página "Monitoramento de notícias". |
 | **App Flutter** (mapa `flutter_map`, central de Alertas, `severity_widgets.dart`, tokens) | Nova camada no mapa e nova tela acessada **pela central de Alertas** (sem 5ª aba). |

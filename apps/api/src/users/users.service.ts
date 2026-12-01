@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, Severity } from '@prisma/client';
 import { randomBytes } from 'node:crypto';
 import { AuditService } from '../audit/audit.service';
 import { PasswordService } from '../auth/password.service';
@@ -15,6 +15,36 @@ const PROFILE_SELECT = {
   createdAt: true,
   lastLoginAt: true,
 } satisfies Prisma.UserSelect;
+
+const PREFERENCE_SELECT = {
+  pushEnabled: true,
+  radiusMeters: true,
+  severities: true,
+  latitude: true,
+  longitude: true,
+  updatedAt: true,
+} satisfies Prisma.NotificationPreferenceSelect;
+
+const SEVERITY_ORDER: readonly Severity[] = ['LOW', 'MODERATE', 'HIGH', 'CRITICAL'];
+
+export function sortSeverities(list: readonly Severity[]): Severity[] {
+  return SEVERITY_ORDER.filter((s) => list.includes(s));
+}
+
+/** Seleção múltipla; o formato antigo (`minSeverity` = "a partir de") vira a lista equivalente. */
+export function preferenceSeverities(dto: Pick<NotificationPreferencesDto, 'severities' | 'minSeverity'>): Severity[] {
+  if (dto.severities) return sortSeverities(dto.severities);
+  return SEVERITY_ORDER.slice(SEVERITY_ORDER.indexOf(dto.minSeverity!));
+}
+
+/**
+ * `minSeverity` continua na resposta para o APK anterior, que exige o campo: a menor gravidade
+ * escolhida (aproximação — o app antigo não sabe representar uma seleção com lacunas).
+ */
+function withMinSeverity<T extends { severities: Severity[] }>(pref: T): T & { minSeverity: Severity } {
+  const severities = sortSeverities(pref.severities);
+  return { ...pref, severities, minSeverity: severities[0] };
+}
 
 @Injectable()
 export class UsersService {
@@ -54,25 +84,26 @@ export class UsersService {
       where: { userId },
       update: {},
       create: { userId },
-      select: { pushEnabled: true, radiusMeters: true, minSeverity: true, latitude: true, longitude: true, updatedAt: true },
+      select: PREFERENCE_SELECT,
     });
-    return pref;
+    return withMinSeverity(pref);
   }
 
   async updatePreferences(userId: string, dto: NotificationPreferencesDto) {
     const data = {
       pushEnabled: dto.pushEnabled,
       radiusMeters: dto.radiusMeters,
-      minSeverity: dto.minSeverity,
+      severities: preferenceSeverities(dto),
       latitude: dto.latitude ?? null,
       longitude: dto.longitude ?? null,
     };
-    return this.prisma.notificationPreference.upsert({
+    const pref = await this.prisma.notificationPreference.upsert({
       where: { userId },
       update: data,
       create: { userId, ...data },
-      select: { pushEnabled: true, radiusMeters: true, minSeverity: true, latitude: true, longitude: true, updatedAt: true },
+      select: PREFERENCE_SELECT,
     });
+    return withMinSeverity(pref);
   }
 
   /** LGPD art. 18 — portabilidade: todos os dados pessoais do titular em formato estruturado. */
@@ -94,7 +125,7 @@ export class UsersService {
       notificationPreferences: preferences && {
         pushEnabled: preferences.pushEnabled,
         radiusMeters: preferences.radiusMeters,
-        minSeverity: preferences.minSeverity,
+        severities: sortSeverities(preferences.severities),
         latitude: preferences.latitude,
         longitude: preferences.longitude,
       },

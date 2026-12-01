@@ -121,7 +121,7 @@ export class NotificationWorker {
           ON p.push_enabled
          AND p.location IS NOT NULL
          AND ST_DWithin(p.location, o.location, p.radius_meters)
-         AND o.severity >= p.min_severity          -- enum ordenado: LOW < MODERATE < HIGH < CRITICAL
+         AND o.severity = ANY(p.severities)        -- seleção múltipla do usuário
          AND p.user_id <> o.created_by_id
         JOIN users u ON u.id = p.user_id AND u.status = 'ACTIVE' AND u.deleted_at IS NULL
         WHERE o.id = ${job.aggregateId}::uuid
@@ -144,7 +144,7 @@ export class NotificationWorker {
    * news-worker junto com o alerta; aqui só se calcula QUEM recebe:
    *  - publicado/atualizado: preferências cuja área de interesse cruza a área do evento — o ponto,
    *    se houver; senão o contorno oficial (IBGE) da cidade ou da região; distrito sem contorno usa
-   *    o da cidade. Gravidade ≥ mínima de cada pessoa. Sem área conhecida, ninguém (nunca "todo mundo");
+   *    o da cidade. Gravidade entre as escolhidas por cada pessoa. Sem área conhecida, ninguém (nunca "todo mundo");
    *  - encerrado/retirado: somente quem recebeu o alerta original.
    * Mesmas garantias de duplicidade das ocorrências (processed_messages, UNIQUE, jobId).
    */
@@ -257,7 +257,7 @@ export class NotificationWorker {
         ON pref.push_enabled
        AND pref.location IS NOT NULL
        AND ST_DWithin(pref.location, a.geo, pref.radius_meters)
-       AND ${p.severity}::severity >= pref.min_severity
+       AND ${p.severity}::severity = ANY(pref.severities)
       JOIN users u ON u.id = pref.user_id AND u.status = 'ACTIVE' AND u.deleted_at IS NULL
       WHERE a.geo IS NOT NULL`;
     return rows.map((r) => ({ userId: r.user_id, distanceMeters: r.distance }));
@@ -277,7 +277,13 @@ export class NotificationWorker {
    */
   async processPushDelivery(job: Pick<Job<PushDeliveryJob>, 'data' | 'attemptsMade'>): Promise<Notification['pushStatus'] | 'MISSING'> {
     const notification = await this.prisma.notification.findUnique({ where: { id: job.data.notificationId } });
-    if (!notification) return 'MISSING'; // transação de origem desfeita ou conta excluída
+    if (!notification) {
+      // O job é enfileirado DENTRO da transação que cria a notificação, então pode chegar aqui antes do commit
+      // (visto em 29/11 com o worker "aquecido": todo push terminava MISSING e a notificação ficava PENDING).
+      // Repete com backoff; só na última tentativa conclui que a transação foi desfeita ou a conta excluída.
+      if (job.attemptsMade + 1 < this.pushAttempts) throw new Error('Notificação ainda não visível (transação de origem não confirmada)');
+      return 'MISSING';
+    }
     if (notification.pushStatus !== 'PENDING') return notification.pushStatus; // já finalizada (job repetido)
 
     const devices = await this.prisma.deviceToken.findMany({ where: { userId: notification.userId } });

@@ -10,7 +10,7 @@ import 'map_page.dart' show periodLabel;
 
 enum FilterSection { severity, status, distance, period }
 
-const radiusOptions = [1000, 2000, 5000, 10000, 20000];
+const radiusOptions = [1000, 2000, 5000, 10000, 20000, 50000];
 const periodOptions = [6, 24, 72, 168];
 
 /// Folha de filtros avançados. Retorna os novos filtros ou `null` se cancelada.

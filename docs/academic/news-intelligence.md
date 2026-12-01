@@ -58,7 +58,7 @@ qualquer falha (fonte, banco, Redis) é isolada e recuperada sem afetar o regist
 | Filas e agendamento | BullMQ 5 sobre Redis 7.4 |
 | Persistência e geografia | PostgreSQL 17 + PostGIS 3.5, Prisma 6.19 (migrations com CHECKs e triggers) |
 | Fontes | RSS 2.0/Atom (Agência Brasil, g1 SP, Folha Cotidiano, CNN Brasil, Prefeitura de Osasco) e GDELT DOC 2.0; termos de uso conferidos em 24/11/2026 |
-| Gazetteer | Malha municipal do IBGE (16 cidades monitoradas da Grande SP) e lista de distritos |
+| Gazetteer | Malha municipal do IBGE (os 39 municípios da Grande SP; eram 16 até 25/11/2026) e lista de distritos |
 | API e tempo real | NestJS 11, Socket.IO com adaptador Redis, outbox transacional |
 | Notificações | Worker de notificações (BullMQ) + Firebase Cloud Messaging |
 | Painel de moderação | React + Vite |

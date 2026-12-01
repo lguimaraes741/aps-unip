@@ -39,8 +39,8 @@ describe('Worker de notificações — alertas de notícia', () => {
   const user = async (label: string) =>
     prisma.user.create({ data: { name: `Notícia ${label}`, email: `${label}-${randomUUID().slice(0, 8)}@news.test`, passwordHash: 'x' } });
   /** Preferência a `km` quilômetros a leste do centro da cidade de teste. */
-  const pref = (userId: string, km: number, radius = 1000, minSeverity: Severity = 'MODERATE', pushEnabled = true) =>
-    prisma.notificationPreference.create({ data: { userId, latitude: center.lat, longitude: center.lng + km * KM, radiusMeters: radius, minSeverity, pushEnabled } });
+  const pref = (userId: string, km: number, radius = 1000, severities: Severity[] = ['MODERATE', 'HIGH', 'CRITICAL'], pushEnabled = true) =>
+    prisma.notificationPreference.create({ data: { userId, latitude: center.lat, longitude: center.lng + km * KM, radiusMeters: radius, severities, pushEnabled } });
 
   const event = (regionId: string) =>
     prisma.newsEvent.create({
@@ -88,8 +88,8 @@ describe('Worker de notificações — alertas de notícia', () => {
     await pref(inside.id, 0);
     await pref(edge.id, 2.5, 1000);
     await pref(far.id, 8, 1000);
-    await pref(picky.id, 0, 1000, 'CRITICAL');
-    await pref(off.id, 0, 1000, 'LOW', false);
+    await pref(picky.id, 0, 1000, ['CRITICAL']);
+    await pref(off.id, 0, 1000, ['LOW', 'MODERATE', 'HIGH', 'CRITICAL'], false);
     const e = await event(cityId);
 
     const r = await core.processOccurrenceEvent(job(e.id));
@@ -162,7 +162,7 @@ describe('Worker de notificações — alertas de notícia', () => {
     const admin = await prisma.user.create({ data: { name: 'Admin urgente', email: `adm-${randomUUID().slice(0, 8)}@news.test`, passwordHash: 'x', role: 'ADMIN' } });
     const suspended = await prisma.user.create({ data: { name: 'Mod suspenso', email: `sus-${randomUUID().slice(0, 8)}@news.test`, passwordHash: 'x', role: 'MODERATOR', status: 'SUSPENDED' } });
     const citizen = await user('cidadao-urgente');
-    await pref(citizen.id, 0, 5000, 'LOW'); // área cobrindo a cidade: mesmo assim não recebe aviso de moderação
+    await pref(citizen.id, 0, 5000, ['LOW', 'MODERATE', 'HIGH', 'CRITICAL']); // área cobrindo a cidade: mesmo assim não recebe aviso de moderação
     await prisma.notificationPreference.create({ data: { userId: admin.id, pushEnabled: false } });
     await prisma.deviceToken.create({ data: { userId: mod.id, token: `fid-mod-${randomUUID()}`, platform: 'ANDROID' } });
 

@@ -4,7 +4,7 @@ import malhas from './data/malhas-municipios.json';
 
 /**
  * Carrega o gazetteer em news_regions (idempotente).
- *  - CITY: 16 municípios monitorados, com contorno OFICIAL (IBGE, API de Malhas v3);
+ *  - CITY: os 39 municípios da RMSP (16 até 25/11/2026), com contorno OFICIAL (IBGE, API de Malhas v3);
  *  - DISTRICT: 96 distritos da capital, SEM contorno — a API de malhas do IBGE não fornece
  *    distritos; não desenhamos polígono à mão (o contorno oficial existe no GeoSampa, pendente);
  *  - METRO: "Grande São Paulo (monitorada)" = ST_Union dos municípios, calculada pelo PostGIS;

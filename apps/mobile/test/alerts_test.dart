@@ -44,7 +44,7 @@ void main() {
     repo = MockNotificationsRepository();
     users = MockUsersRepository();
     when(() => users.preferences()).thenAnswer((_) async => NotificationPreferences.fromJson(
-          {'pushEnabled': true, 'radiusMeters': 2000, 'minSeverity': 'MODERATE', 'latitude': null, 'longitude': null},
+          {'pushEnabled': true, 'radiusMeters': 2000, 'severities': ['MODERATE', 'HIGH', 'CRITICAL'], 'latitude': null, 'longitude': null},
         ));
   });
 

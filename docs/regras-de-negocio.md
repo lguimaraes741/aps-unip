@@ -100,7 +100,7 @@ Pendente ──────────────► Validada
 ### 4.1 Preferências da pessoa
 - **Área de interesse:** um ponto escolhido pela pessoa + raio de **100 m a 50 km**. O sistema não rastreia a
   localização continuamente (LGPD).
-- **Gravidade mínima** para receber alerta (Baixa a Crítica).
+- **Gravidades** que geram alerta: seleção múltipla (Baixa, Moderada, Alta, Crítica), ao menos uma. Ex.: só Baixa e Crítica. Padrão: Moderada, Alta e Crítica. O APK anterior, que só conhece "gravidade mínima", continua funcionando: "a partir de X" vira X e as gravidades acima.
 - Alertas por push ligados ou desligados.
 
 ### 4.2 Quem recebe o quê
@@ -146,7 +146,7 @@ Pendente ──────────────► Validada
   Moderada (trânsito lento, via parcialmente alagada) · Baixa (bolsões, poças).
   Adjetivos ("caos", "tragédia") **não contam**; negações e possibilidades ("não houve feridos", "pode alagar") anulam
   a evidência. **Sem evidência, a gravidade é "não informada" — nunca "baixa".**
-- **Local:** cidade e distrito pelos nomes do IBGE, só nas **16 cidades monitoradas** da Grande São Paulo; notícia de
+- **Local:** cidade e distrito pelos nomes do IBGE, só nos **39 municípios da Grande São Paulo** (eram 16 até 25/11/2026); notícia de
   outra cidade, estado ou "região metropolitana de outra capital" fica fora; nomes repetidos em outros estados
   exigem contexto. Ponto no mapa só quando a fonte cita rua ou local exato.
 - **Confiança = qualidade da evidência:** Alta (fonte oficial, ou 2 fontes independentes de imprensa coerentes em
@@ -178,7 +178,7 @@ Pendente ──────────────► Validada
 |---|---|
 | Gravidade não informada | Nunca |
 | Preliminar | Só gravidade **Alta** (crítica preliminar, nunca) |
-| Verificado / Oficial | Conforme a gravidade mínima de cada pessoa |
+| Verificado / Oficial | Conforme as gravidades escolhidas por cada pessoa |
 | Mudanças | Novo push só se a gravidade **subir** ou o alerta passar de preliminar para verificado; encerramento e correção avisam **só quem recebeu** |
 
 Destinatários: quem tem a área de interesse cruzando a área do alerta — o ponto, ou o **contorno oficial (IBGE) da

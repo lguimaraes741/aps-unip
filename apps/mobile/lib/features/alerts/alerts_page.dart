@@ -160,7 +160,7 @@ class _PreferencesBanner extends ConsumerWidget {
                       ? 'Defina a área e a gravidade mínima dos alertas.'
                       : noArea
                           ? 'Defina sua área de interesse para receber alertas de ocorrências próximas.'
-                          : '${prefs.pushEnabled ? 'Ativo' : 'Desativado'} · ${Formatters.distance(prefs.radiusMeters)} · a partir de ${prefs.minSeverity.label.toLowerCase()}',
+                          : '${prefs.pushEnabled ? 'Ativo' : 'Desativado'} · ${Formatters.distance(prefs.radiusMeters)} · ${prefs.severitiesSummary}',
                   style: AcTypeScale.caption.copyWith(color: AcColors.primaryDark),
                 ),
               ]),

@@ -1,7 +1,7 @@
-import { extractLocation, MONITORED_CITIES } from '../geo/gazetteer';
+import { extractLocation, isSpMunicipality, MONITORED_CITIES, RMSP_MUNICIPALITIES } from '../geo/gazetteer';
 import { CORPUS } from '../evaluation/corpus';
 import { evaluate, evaluateCase } from '../evaluation/evaluate';
-import { analyzeByRules } from './rules';
+import { analyzeByRules, isFloodCandidate } from './rules';
 
 const NOW = new Date('2026-11-24T12:00:00Z');
 const recent = new Date('2026-11-24T10:00:00Z');
@@ -49,6 +49,40 @@ describe('regras: rastreabilidade', () => {
   it('marca casos ambíguos para revisão', () => {
     expect(analyzeByRules({ title: 'Chuva alaga avenida em Osasco', summary: null, publishedAt: recent }, NOW).needsReview).toBe(true);
     expect(analyzeByRules({ title: 'Chuva alaga e interdita avenida em Osasco', summary: null, publishedAt: recent }, NOW).needsReview).toBe(false);
+  });
+});
+
+describe('filtro: alagamento descrito sem a palavra "alagamento"', () => {
+  it.each([
+    // Caso real (Folha, 25/11/2026), descartado pela coleta antes do ajuste.
+    ["'A água não parava de subir', diz secretária de cidade paranaense afetada por chuvas", null],
+    ['Temporal faz ruas virarem rios em Osasco', null],
+    ['Chuva forte deixa carros submersos na Marginal', null],
+    ['Após temporal, água entrou em casas no Jardim Catanduva', null],
+    ['Moradores com água na altura da cintura após chuva em Carapicuíba', null],
+  ])('passa: "%s"', (title, summary) => {
+    expect(isFloodCandidate(title, summary)).toBe(true);
+    expect(analyzeByRules({ title, summary, publishedAt: recent }, NOW).isRelevant).toBe(true);
+  });
+
+  it.each([
+    ['Nível da água nas represas sobe após chuvas no Cantareira'],
+    ['Conta de água sobe 8% mesmo com chuvas acima da média'],
+    ['A água do mar subiu e ressaca atinge orla de Santos'], // sem chuva
+    ['Sabesp diz que chuva fez a água dos reservatórios subir'],
+    ['Inmet mantém alerta de perigo para tempestades em todo o estado de São Paulo'],
+  ])('não passa: "%s"', (title) => {
+    expect(isFloodCandidate(title, null)).toBe(false);
+  });
+
+  it('"a água subiu" conta como relato de ocorrência (não fica incerto)', () => {
+    const r = analyzeByRules({ title: 'Água subiu rápido e invadiu comércio após temporal em Osasco', summary: null, publishedAt: recent }, NOW);
+    expect(r.temporality).toBe('CURRENT');
+  });
+
+  it('"ruas viraram rios" conta como relato de ocorrência', () => {
+    const r = analyzeByRules({ title: 'Ruas viraram rios durante temporal nesta quarta em Cotia', summary: null, publishedAt: recent }, NOW);
+    expect(r.temporality).toBe('CURRENT');
   });
 });
 
@@ -108,6 +142,31 @@ describe('gazetteer (nomes do IBGE)', () => {
     );
     expect(l.metroRegion).toBe(false);
     expect(l.outOfScope).toBe(true);
+  });
+
+  it('os 39 municípios da RMSP existem no IBGE com esse nome (SP)', () => {
+    expect(RMSP_MUNICIPALITIES).toHaveLength(39);
+    for (const n of RMSP_MUNICIPALITIES) expect(isSpMunicipality(n)).toBe(true);
+  });
+
+  it('área monitorada = os 39 municípios da RMSP', () => {
+    expect(MONITORED_CITIES.map((c) => c.name).sort()).toEqual([...RMSP_MUNICIPALITIES].sort());
+  });
+
+  it('caso real (G1, 25/11): "São Paulo" + vizinhos da RMSP (Cajamar, Franco da Rocha) não é ambíguo', () => {
+    const l = extractLocation(
+      'Chuva provoca alagamentos, afeta circulação de trens e interdita vias em SP',
+      '. Bairros de São Paulo registram quedas de árvores As fortes chuvas que atingiram São Paulo entre a tarde de terça-feira (24) e a madrugada desta quarta (25) provocaram alagamentos, quedas de árvores e transtornos na circulação de trens e veículos na capital e na Região Metropolitana. Na manhã desta quarta, os principais problemas foram registrados na Avenida 23 de Maio, na capital, na Rodovia dos Bandeirantes, em Cajamar, e na Linha 7-Rubi, de trens, em Franco da Rocha. Na terça, cinco…',
+      { sourceCityIbge: '3550308' },
+    );
+    expect(l.cities.map((c) => c.name)).toEqual(['São Paulo', 'Cajamar', 'Franco da Rocha']);
+    expect(l.ambiguities).toEqual([]);
+    expect(l.precision).toBe('REGION');
+  });
+
+  it('"São Paulo" + cidade paulista FORA da RMSP continua ambíguo', () => {
+    const l = extractLocation('Chuva alaga ruas em São Paulo e em Campinas', null);
+    expect(l.ambiguities).toEqual([expect.stringContaining('Campinas')]);
   });
 
   it.each([

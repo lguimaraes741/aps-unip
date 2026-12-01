@@ -195,7 +195,7 @@ void main() {
     when(() => occurrences.mySummary()).thenAnswer((_) async => MySummary.fromJson({'total': 3, 'active': 3, 'pending': 2, 'resolved': 0}));
     final users = MockUsers();
     when(() => users.preferences()).thenAnswer((_) async => NotificationPreferences.fromJson(
-          {'pushEnabled': true, 'radiusMeters': 3000, 'minSeverity': 'MODERATE', 'latitude': se.latitude, 'longitude': se.longitude},
+          {'pushEnabled': true, 'radiusMeters': 3000, 'severities': ['MODERATE', 'HIGH', 'CRITICAL'], 'latitude': se.latitude, 'longitude': se.longitude},
         ));
     final notifications = MockNotifications();
     when(() => notifications.sync(since: any(named: 'since'))).thenAnswer((_) async => SyncResult(events: const [], cursor: BigInt.from(10), hasMore: false, reset: false));

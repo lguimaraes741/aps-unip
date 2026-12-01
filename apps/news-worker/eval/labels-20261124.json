@@ -1,5 +1,5 @@
 {
- "_sobre": "Rótulos feitos pelo Claude em 24/11/2026 lendo título e resumo de cada item; a conferir pelo grupo. alert = alagamento ocorrido nas últimas 72 h numa das 16 cidades monitoradas; flood = texto sobre alagamento/enchente (inclui previsão, prevenção, outra região).",
+ "_sobre": "Rótulos feitos pelo Claude em 24/11/2026 lendo título e resumo de cada item; a conferir pelo grupo. alert = alagamento ocorrido nas últimas 72 h numa das cidades monitoradas (16 até 25/11; os 39 municípios da RMSP desde 26/11); flood = texto sobre alagamento/enchente (inclui previsão, prevenção, outra região).",
  "https://agenciabrasil.ebc.com.br/direitos-humanos/noticia/2026-11/mpf-pede-mudancas-na-gestao-de-politicas-para-populacao-de-rua-em-sp": {
   "flood": false,
   "alert": false
@@ -323,8 +323,8 @@
  },
  "https://www1.folha.uol.com.br/cotidiano/2026/11/medico-usa-prancha-e-salva-motorista-em-alagamento-em-mogi-das-cruzes-sp.shtml": {
   "flood": true,
-  "alert": false,
-  "note": "Mogi das Cruzes: Grande SP, mas fora das 16 cidades monitoradas"
+  "alert": true,
+  "note": "Mogi das Cruzes: monitorada desde 26/11 (área = 39 municípios da RMSP); era alert=false com 16 cidades"
  },
  "https://www1.folha.uol.com.br/cotidiano/2026/11/sob-alerta-de-chuvas-tupancireta-rs-orienta-moradores-a-buscar-abrigo-e-suspende-aulas-por-sete-dias.shtml": {
   "flood": false,

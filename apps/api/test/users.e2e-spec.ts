@@ -30,11 +30,12 @@ describe('Usuários, preferências e LGPD (e2e)', () => {
   it('preferências de notificação: padrão, atualização e validação', async () => {
     const user = await registerUser(app, 'prefs');
     const initial = await request(http).get('/api/v1/users/me/notification-preferences').set(auth(user)).expect(200);
-    expect(initial.body).toMatchObject({ pushEnabled: true, radiusMeters: 2000, minSeverity: 'MODERATE', latitude: null });
+    expect(initial.body).toMatchObject({ pushEnabled: true, radiusMeters: 2000, severities: ['MODERATE', 'HIGH', 'CRITICAL'], minSeverity: 'MODERATE', latitude: null });
 
-    const body = { pushEnabled: true, radiusMeters: 3000, minSeverity: 'HIGH', latitude: -23.55, longitude: -46.63 };
+    // Seleção múltipla com lacuna; a resposta vem em ordem de gravidade.
+    const body = { pushEnabled: true, radiusMeters: 3000, severities: ['CRITICAL', 'LOW'], latitude: -23.55, longitude: -46.63 };
     const updated = await request(http).put('/api/v1/users/me/notification-preferences').set(auth(user)).send(body).expect(200);
-    expect(updated.body).toMatchObject(body);
+    expect(updated.body).toMatchObject({ ...body, severities: ['LOW', 'CRITICAL'], minSeverity: 'LOW' });
 
     // A coluna geográfica foi preenchida pelo trigger.
     const [row] = await app.get(PrismaService).$queryRaw<{ ok: boolean }[]>`
@@ -46,6 +47,17 @@ describe('Usuários, preferências e LGPD (e2e)', () => {
       .set(auth(user))
       .send({ ...body, radiusMeters: 999999 })
       .expect(400);
+
+    const put = (b: object) => request(http).put('/api/v1/users/me/notification-preferences').set(auth(user)).send(b);
+    await put({ ...body, severities: [] }).expect(400); // ao menos uma
+    await put({ ...body, severities: ['HIGH', 'HIGH'] }).expect(400);
+    await put({ ...body, severities: ['URGENTE'] }).expect(400);
+    const { severities: _omit, ...semLista } = body;
+    await put(semLista).expect(400); // nem lista nem formato antigo
+
+    // APK anterior: "a partir de ALTA" vira {ALTA, CRÍTICA}.
+    const legacy = await put({ ...semLista, minSeverity: 'HIGH' }).expect(200);
+    expect(legacy.body).toMatchObject({ severities: ['HIGH', 'CRITICAL'], minSeverity: 'HIGH' });
   });
 
   it('exporta os dados pessoais (portabilidade)', async () => {

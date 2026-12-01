@@ -52,7 +52,7 @@ void main() {
     final users = b.read(usersRepositoryProvider);
     final originalPrefs = await users.preferences();
     await users.savePreferences(NotificationPreferences(
-      pushEnabled: true, radiusMeters: 3000, minSeverity: Severity.moderate, latitude: se.lat, longitude: se.lng,
+      pushEnabled: true, radiusMeters: 3000, severities: {Severity.moderate, Severity.high, Severity.critical}, latitude: se.lat, longitude: se.lng,
     ));
     String? createdId;
     final created = <String>[];

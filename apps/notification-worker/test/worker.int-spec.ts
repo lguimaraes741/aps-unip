@@ -48,9 +48,9 @@ describe('Worker de notificações (integração: PostGIS + Redis reais)', () =>
     });
 
   /** Área de interesse a `meters` metros ao norte do ponto do teste. */
-  const preference = (userId: string, meters: number, radius: number, minSeverity: Severity = 'MODERATE', pushEnabled = true) =>
+  const preference = (userId: string, meters: number, radius: number, severities: Severity[] = ['MODERATE', 'HIGH', 'CRITICAL'], pushEnabled = true) =>
     prisma.notificationPreference.create({
-      data: { userId, latitude: area.lat + meters / 111_320, longitude: area.lng, radiusMeters: radius, minSeverity, pushEnabled },
+      data: { userId, latitude: area.lat + meters / 111_320, longitude: area.lng, radiusMeters: radius, severities, pushEnabled },
     });
 
   const occurrence = (createdById: string, severity: Severity = 'HIGH') =>
@@ -99,8 +99,8 @@ describe('Worker de notificações (integração: PostGIS + Redis reais)', () =>
       await Promise.all([
         preference(perto.id, 600, 2000), // 600 m, raio 2 km → recebe
         preference(longe.id, 8000, 2000), // 8 km, raio 2 km → não
-        preference(exigente.id, 300, 5000, 'CRITICAL'), // gravidade HIGH < CRITICAL → não
-        preference(silenciado.id, 300, 5000, 'LOW', false), // alertas desligados → não
+        preference(exigente.id, 300, 5000, ['CRITICAL']), // só quer CRÍTICA; esta é ALTA → não
+        preference(silenciado.id, 300, 5000, ['LOW', 'MODERATE', 'HIGH', 'CRITICAL'], false), // alertas desligados → não
         preference(suspenso.id, 300, 5000), // conta suspensa → não
         preference(author.id, 0, 5000), // o próprio autor → não
         prisma.notificationPreference.create({ data: { userId: semArea.id } }), // sem área → não
@@ -118,6 +118,18 @@ describe('Worker de notificações (integração: PostGIS + Redis reais)', () =>
       expect(notifications[0].title).toBe(`Alagamento de gravidade alta a ${notifications[0].distanceMeters} m (Sé)`);
       // O push foi enfileirado com jobId = id da notificação.
       expect(await pushQueue.getJob(notifications[0].id)).toBeDefined();
+    });
+
+    it('seleção múltipla com lacuna: quem marcou só BAIXA e CRÍTICA não recebe ALTA, mas recebe CRÍTICA', async () => {
+      const author = await user('autor-lacuna');
+      const lacuna = await user('lacuna');
+      await preference(lacuna.id, 200, 2000, ['LOW', 'CRITICAL']);
+      const alta = await occurrence(author.id, 'HIGH');
+      expect(await core.processOccurrenceEvent(eventFor(alta))).toEqual({ duplicate: false, notifications: 0 });
+      const critica = await occurrence(author.id, 'CRITICAL');
+      expect(await core.processOccurrenceEvent(eventFor(critica))).toEqual({ duplicate: false, notifications: 1 });
+      const baixa = await occurrence(author.id, 'LOW');
+      expect(await core.processOccurrenceEvent(eventFor(baixa))).toEqual({ duplicate: false, notifications: 1 });
     });
 
     it('ocorrência removida antes do processamento não notifica ninguém', async () => {
@@ -203,6 +215,19 @@ describe('Worker de notificações (integração: PostGIS + Redis reais)', () =>
       const row = await prisma.notification.findUniqueOrThrow({ where: { id: n.id } });
       expect(row).toMatchObject({ pushStatus: 'FAILED', pushAttempts: 3 });
       expect(row.lastError).toContain('messaging/unavailable');
+    });
+
+    it('job antes do commit da notificação: repete e entrega quando ela aparece; desiste só na última tentativa', async () => {
+      const token = `cedo-${randomUUID()}`;
+      const u = await user('push-antes-do-commit');
+      await prisma.deviceToken.create({ data: { userId: u.id, token, platform: 'ANDROID' } });
+      const id = randomUUID();
+      // Ainda não existe (transação de origem em andamento) → lança para o BullMQ repetir.
+      await expect(core.processPushDelivery(job(id, 0))).rejects.toThrow(/ainda não visível/);
+      await prisma.notification.create({ data: { id, userId: u.id, type: 'OCCURRENCE_NEARBY', title: 'Teste', body: 'Corpo' } });
+      await expect(core.processPushDelivery(job(id, 1))).resolves.toBe('SENT');
+      // Nunca confirmada (transação desfeita): na última tentativa (3ª de 3) encerra sem erro.
+      await expect(core.processPushDelivery(job(randomUUID(), 2))).resolves.toBe('MISSING');
     });
 
     it('provedor de desenvolvimento nunca marca SENT', async () => {

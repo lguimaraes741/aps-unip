@@ -199,6 +199,17 @@ class _NotificationPreferencesPageState extends ConsumerState<NotificationPrefer
     }
   }
 
+  void _toggleSeverity(Severity s) {
+    final current = _edit!.severities;
+    if (current.contains(s) && current.length == 1) {
+      showAppSnackbar(context, 'Mantenha ao menos uma gravidade marcada.', kind: SnackKind.error);
+      return;
+    }
+    final next = {...current};
+    if (!next.remove(s)) next.add(s);
+    setState(() => _edit = _edit!.copyWith(severities: next));
+  }
+
   Future<void> _save() async {
     setState(() => _saving = true);
     try {
@@ -241,24 +252,32 @@ class _NotificationPreferencesPageState extends ConsumerState<NotificationPrefer
                 child: Slider(
                   value: _edit!.radiusMeters.toDouble(),
                   min: 500,
-                  max: 20000,
-                  divisions: 39,
+                  max: 50000, // limite da API e do banco (CHECK 100–50 000 m); 50 km cobre a Grande SP
+                  divisions: 99,
                   label: Formatters.distance(_edit!.radiusMeters),
                   onChanged: (v) => setState(() => _edit = _edit!.copyWith(radiusMeters: (v / 500).round() * 500)),
                 ),
               ),
               const SizedBox(height: AcSpacing.md),
               SectionCard(
-                title: 'Gravidade mínima',
-                child: Wrap(spacing: AcSpacing.sm, runSpacing: AcSpacing.sm, children: [
-                  for (final s in Severity.values)
-                    AcFilterChip(
-                      label: s.label,
-                      icon: Icons.circle,
-                      color: s.palette.marker,
-                      selected: _edit!.minSeverity == s,
-                      onSelected: (_) => setState(() => _edit = _edit!.copyWith(minSeverity: s)),
-                    ),
+                title: 'Gravidades que geram alerta',
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(
+                    'Marque uma ou mais. Ao menos uma precisa ficar marcada.',
+                    style: AcTypeScale.caption.copyWith(color: AcColors.textSecondary),
+                  ),
+                  const SizedBox(height: AcSpacing.sm),
+                  Wrap(spacing: AcSpacing.sm, runSpacing: AcSpacing.sm, children: [
+                    for (final s in Severity.values)
+                      AcFilterChip(
+                        key: ValueKey('severity-${s.api}'),
+                        label: s.label,
+                        icon: Icons.circle,
+                        color: s.palette.marker,
+                        selected: _edit!.severities.contains(s),
+                        onSelected: (_) => _toggleSeverity(s),
+                      ),
+                  ]),
                 ]),
               ),
               const SizedBox(height: AcSpacing.md),

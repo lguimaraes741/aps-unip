@@ -327,7 +327,8 @@ model NotificationPreference {
   userId       String                                 @id @map("user_id") @db.Uuid
   pushEnabled  Boolean                                @default(true) @map("push_enabled")
   radiusMeters Int                                    @default(2000) @map("radius_meters")
-  minSeverity  Severity                               @default(MODERATE) @map("min_severity")
+  /// Gravidades que o usuário quer receber (seleção múltipla; ao menos uma — CHECK na migration).
+  severities   Severity[]                             @default([MODERATE, HIGH, CRITICAL])
   latitude     Float?                                 @db.DoublePrecision
   longitude    Float?                                 @db.DoublePrecision
   location     Unsupported("geography(Point, 4326)")?

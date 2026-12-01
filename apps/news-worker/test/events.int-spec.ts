@@ -51,14 +51,14 @@ afterAll(async () => {
 });
 
 describe('gazetteer no banco', () => {
-  it('16 cidades com contorno oficial; distritos sem contorno (não inventamos polígono)', async () => {
+  it('39 cidades (RMSP) com contorno oficial; distritos sem contorno (não inventamos polígono)', async () => {
     const [row] = await prisma.$queryRaw<{ cities: number; with_boundary: number; districts: number; districts_with_boundary: number }[]>`
       SELECT count(*) FILTER (WHERE kind = 'CITY')::int AS cities,
              count(*) FILTER (WHERE kind = 'CITY' AND boundary IS NOT NULL)::int AS with_boundary,
              count(*) FILTER (WHERE kind = 'DISTRICT')::int AS districts,
              count(*) FILTER (WHERE kind = 'DISTRICT' AND boundary IS NOT NULL)::int AS districts_with_boundary
       FROM news_regions`;
-    expect(row).toEqual({ cities: 16, with_boundary: 16, districts: 96, districts_with_boundary: 0 });
+    expect(row).toEqual({ cities: 39, with_boundary: 39, districts: 96, districts_with_boundary: 0 });
   });
 
   it('área de Osasco coerente com o IBGE (~65 km²) e o ponto da Prefeitura está dentro do contorno', async () => {
@@ -82,7 +82,7 @@ describe('gazetteer no banco', () => {
 
   it('carga é idempotente', async () => {
     await seedRegions(prisma);
-    expect(await prisma.newsRegion.count({ where: { kind: 'CITY' } })).toBe(16);
+    expect(await prisma.newsRegion.count({ where: { kind: 'CITY' } })).toBe(39);
   });
 });
 

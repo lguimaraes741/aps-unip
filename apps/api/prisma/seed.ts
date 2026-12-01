@@ -112,7 +112,7 @@ async function main(): Promise<void> {
     await prisma.notificationPreference.upsert({
       where: { userId: user.id },
       update: {},
-      create: { userId: user.id, radiusMeters: 5000, minSeverity: 'MODERATE' },
+      create: { userId: user.id, radiusMeters: 5000, severities: ['MODERATE', 'HIGH', 'CRITICAL'] },
     });
   }
 

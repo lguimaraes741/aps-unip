@@ -135,13 +135,17 @@ Detalhes: [architecture/01-arquitetura.md](architecture/01-arquitetura.md) e
 
 ## 8. Testes
 
-| Parte | Ferramentas | Resultado mais recente (24/11/2026) |
+| Parte | Ferramentas | Resultado mais recente (26/11/2026) |
 |---|---|---|
 | API | Jest 29 + Supertest; e2e com PostGIS e Redis reais, inclusive 2 instâncias da API | unitários 43, e2e **126** |
-| Worker de notificações | Jest (unitário e integração) | 20 + 17 |
-| News-worker | Jest (unitário e integração); corpus simulado; avaliação com **280 notícias reais** | 203 + 62; precisão 88,9 %, recall 100 %, 0 push indevido |
+| Worker de notificações | Jest (unitário e integração) | 20 + 18 |
+| News-worker | Jest (unitário e integração); corpus simulado; avaliação com **280 notícias reais** | 219 + 62; com a área de 39 municípios: precisão 100 %, recall 88,9 % (8/9), 0 push indevido |
 | Painel | Vitest 5 + Testing Library | 21 |
-| App | flutter_test (unitários e widget) + testes ao vivo contra a API | **87** |
+| App | flutter_test (unitários e widget) + testes ao vivo contra a API | **100** (3 ao vivo pulados sem a API) |
+
+Preferências de alerta: área de interesse com raio de 0,5 a 50 km e **seleção múltipla de gravidades**
+(`notification_preferences.severities`, o worker filtra com `severity = ANY(severities)`); a API ainda aceita e devolve
+`minSeverity` para o APK anterior. Notícias: área monitorada = **39 municípios da Região Metropolitana de São Paulo**.
 | Banco | `db:check-drift` | sem diferenças |
 
 Relatórios com evidências por fase: [testing/](testing/).

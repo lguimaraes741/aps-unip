@@ -10,7 +10,7 @@ que substitui as referências antigas a "seções 15 e 19 da especificação".
 | Aplicação baseada em sistemas distribuídos, para dispositivo móvel, sobre informação ambiental urbana (alagamentos) | ✅ | Fases 1–5; requisitos de SD abaixo |
 | Demonstrável em dispositivo portátil ou simulador | ✅ | App validado no emulador (fase-3.md) e com a API real por testes ao vivo (fase-4.md, fase-5.md) |
 | Refinamento, tratamento de erros, funções extras e relatórios adicionais | ✅ | Testes de falha e revisão de segurança abaixo; extras: painel web, relatórios + CSV, auditoria, tempo real, push |
-| Documento: estrutura 1–11, Arial 12, espaçamento 1,5, A4, margens 2,5 cm, limites de páginas | ⏳ | Aguarda nomes/RA do grupo, curso/campus e o modelo da ficha de APS |
+| Documento: estrutura 1–11, Arial 12, espaçamento 1,5, A4, margens 2,5 cm, limites de páginas | ⏳ | Gerado em 25/11: `docs/academic/trabalho-aps.docx` (48 páginas, sumário automático, limites de páginas conferidos no PDF exportado pelo Word). Falta o grupo preencher os trechos em amarelo e anexar a ficha |
 | Dissertação: elementos usados, efeito na formação, interdisciplinaridade | ⏳ | Dentro do documento |
 | Apresentação do programa em funcionamento | ✅ roteiro | `docs/academic/roteiro-demonstracao.md` |
 
@@ -65,10 +65,24 @@ O roteiro de demonstração citava "exportar dados (LGPD)" no app, mas o app nã
 - API: unitários **36/36**, integração **99/99**. Worker: **10/10**. Painel: **11/11**, build com CSP. App: **56/56** + 2 testes ao vivo (pulados sem `LIVE_TESTS`).
 
 ## Pendente
-- Documento acadêmico (.docx): aguarda dados do grupo e o modelo da ficha.
+- Documento acadêmico (.docx): gerado; aguarda revisão do grupo (trechos em amarelo, capturas reais, ficha).
+- 29/11: `.docx` atualizado com as mudanças de 26/11 (edição direta do texto, formatação mantida): RF07 e regra de
+  alerta com seleção múltipla de gravidades e raio de 0,5–50 km; 39 municípios da RMSP; Código 6 com
+  `= ANY(p.severities)`; Quadros 10 e 11 com os números de 26/11; item novo nos extras (7.4); evolução cita o interior.
+  Aberto no Word sem erro, 48 páginas. Falta: nova captura para a Figura 12 e atualizar o sumário (F9) no Word.
+  `docs/especificacoes-tecnicas.md` (seção 8) atualizado com os mesmos números.
+- 29/11: inserido o **Apêndice A – Declaração de uso de IA generativa** (modelo `DECLARACAO DE IA-1.docx` fornecido
+  pelo usuário), antes da Ficha de APS; seção 9 remete a ele; sumário atualizado pelo Word (51 páginas). Em amarelo para
+  o grupo: CPF, data de início, modelo das sessões anteriores, % de intervenção humana, conferência dos rótulos e as
+  duas cláusulas do item 4 que precisam ser verdadeiras antes de assinar.
 - ~~Exportação de dados num aparelho~~ — feita em 24/11 no celular (Perfil → Privacidade → Exportar meus dados), confirmada pelo usuário.
 - ~~Conferência visual do painel de produção (CSP) no navegador~~ — feita em 24/11 pelo usuário (build de produção na porta 5173: login, navegação, mapa e tempo real sem erro de CSP no console). **Achado:** servido com `vite preview` (porta padrão
   4173), o painel dava "erro na comunicação com o servidor" — a API só autoriza a origem `http://localhost:5173`
   (`CORS_ORIGINS`), como deve ser. O script `preview` do painel passou a usar a porta 5173 e há o atalho
   `npm run admin:preview` (build de produção + servidor). Em produção real, `CORS_ORIGINS` deve listar o domínio do painel.
 - Herdados da Fase 4: cenário com 2 aparelhos (push num aparelho real feito em 24/11, inclusive com o app fechado).
+- 29/11: capturas reais inseridas no `.docx` (Word: 52 páginas, 18 imagens, sumário atualizado): Fig. 12 (preferências,
+  APK novo), 13 (push recebido no celular — ocorrência de teste "Teste de notificação – demonstração" pela conta
+  `cidadao.b`, removida em seguida; recorte só do cartão), 14 (trocada por "Detalhe de um alerta de notícia": a camada do
+  mapa só mostra notícias em vigor e todas estavam desatualizadas), 15 (notícias reais), 16–18 (painel com a conta de
+  moderação; na 18 o filtro "Desatualizado" mostra os 12 eventos reais). APK novo instalado no celular (túnel de 29/11).

@@ -2,6 +2,9 @@ import { ApiPropertyOptional, ApiProperty } from '@nestjs/swagger';
 import { Severity, UserRole, UserStatus } from '@prisma/client';
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMinSize,
+  ArrayUnique,
+  IsArray,
   IsBoolean,
   IsEnum,
   IsInt,
@@ -57,9 +60,18 @@ export class NotificationPreferencesDto {
   @Max(50000)
   radiusMeters: number;
 
-  @ApiProperty({ enum: Severity })
+  @ApiPropertyOptional({ enum: Severity, isArray: true, description: 'Gravidades que geram alerta (seleção múltipla, ao menos uma)' })
+  @ValidateIf((o: NotificationPreferencesDto) => o.severities !== undefined || o.minSeverity === undefined)
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayUnique()
+  @IsEnum(Severity, { each: true })
+  severities?: Severity[];
+
+  @ApiPropertyOptional({ enum: Severity, deprecated: true, description: 'Formato antigo (APK anterior): "a partir de". Ignorado se `severities` vier.' })
+  @IsOptional()
   @IsEnum(Severity)
-  minSeverity: Severity;
+  minSeverity?: Severity;
 
   @ApiPropertyOptional({ nullable: true, description: 'Centro da área de interesse (escolhido pelo usuário)' })
   @ValidateIf((o: NotificationPreferencesDto) => o.latitude !== null || o.longitude !== null)
